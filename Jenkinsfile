@@ -1,9 +1,11 @@
-
 pipeline {
     agent any
 
-    stages {
+    options {
+        skipDefaultCheckout()
+    }
 
+    stages {
         stage('Fetch Code') {
             steps {
                 checkout scm
@@ -14,23 +16,26 @@ pipeline {
         stage('Build') {
             steps {
                 bat 'docker build -t myapp:latest .'
-                echo 'Docker image built successfully'
             }
         }
 
         stage('Test') {
             steps {
-                bat 'docker image inspect myapp:latest'
-                echo 'Build test completed'
+                bat 'docker run --rm myapp:latest nginx -t'
             }
         }
 
         stage('Deploy') {
             steps {
-                bat 'docker rm -f myapp-container'
+                bat 'docker rm -f myapp-container || exit /b 0'
                 bat 'docker run -d --name myapp-container -p 8081:80 myapp:latest'
-                echo 'Application deployed successfully'
             }
+        }
+    }
+
+    post {
+        success {
+            echo 'CI/CD Pipeline completed successfully!'
         }
     }
 }
